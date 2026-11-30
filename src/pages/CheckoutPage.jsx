@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useCart } from '../context/CartContext';
-import { ArrowLeft, User, Phone, MapPin, Building, Hash, FileText, ShoppingBag, ShieldCheck, Smartphone, Scale } from 'lucide-react';
+import { ArrowLeft, User, Phone, MapPin, Building, Hash, FileText, ShoppingBag, ShieldCheck, Scale } from 'lucide-react';
 import { load } from '@cashfreepayments/cashfree-js';
 
 export default function CheckoutPage() {
@@ -381,38 +381,10 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* Payment Method */}
-          <div className="space-y-3 pt-2">
-            <label className="text-xs font-extrabold text-[#000000] uppercase tracking-wider block">
-              Payment Method
-            </label>
-            <div className="p-4 rounded-2xl border-2 border-[#128C7E] bg-emerald-50/40 shadow-xs flex items-center justify-between">
-              <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-[#128C7E] flex items-center justify-center shrink-0">
-                  <Smartphone className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-extrabold text-xs text-[#000000]">Online Payment</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-100 text-[#128C7E] border border-emerald-300">
-                      Instant
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#8C7A6B] leading-tight mt-0.5">
-                    UPI (Google Pay, PhonePe, Paytm) & Net Banking
-                  </p>
-                </div>
-              </div>
-              <span className="w-6 h-6 rounded-full bg-[#128C7E] text-white flex items-center justify-center text-xs font-bold shrink-0">
-                ✓
-              </span>
-            </div>
-          </div>
-
           <button
             type="submit"
             disabled={isProcessingPayment}
-            className={`w-full py-4 text-white font-bold text-sm rounded-2xl shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer ${
+            className={`w-full py-4 text-white font-bold text-sm rounded-2xl shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer mt-4 ${
               isProcessingPayment ? 'bg-gray-400 cursor-not-allowed' : 'bg-[#128C7E] hover:bg-[#075E54]'
             }`}
           >
