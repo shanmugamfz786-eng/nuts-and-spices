@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useCart } from '../context/CartContext';
-import { ArrowLeft, User, Phone, MapPin, Building, Hash, FileText, ShoppingBag, Send, ShieldCheck, Scale, CreditCard, Banknote, Smartphone, Landmark, Sparkles, Zap } from 'lucide-react';
+import { ArrowLeft, User, Phone, MapPin, Building, Hash, FileText, ShoppingBag, ShieldCheck, Smartphone } from 'lucide-react';
 import { load } from '@cashfreepayments/cashfree-js';
 
 export default function CheckoutPage() {
@@ -32,40 +32,9 @@ export default function CheckoutPage() {
     notes: ''
   });
 
-  const [paymentMethod, setPaymentMethod] = useState('Online (Cashfree)');
-  const [paymentConfig, setPaymentConfig] = useState({
-    isTestMode: true,
-    label: 'Testing Mode'
-  });
-  const [selectedSimulatedOption, setSelectedSimulatedOption] = useState('UPI · Google Pay (testuser@okhdfcbank)');
-  const [isSimulating, setIsSimulating] = useState(false);
+  const paymentMethod = 'Online (Cashfree)';
   const [errors, setErrors] = useState({});
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
-
-  const testPaymentOptions = [
-    { id: 'gpay', label: 'Google Pay (GPay UPI)', method: 'UPI · Google Pay (testuser@okhdfcbank)', icon: Smartphone, color: 'text-blue-600' },
-    { id: 'phonepe', label: 'PhonePe UPI', method: 'UPI · PhonePe (testuser@ybl)', icon: Smartphone, color: 'text-purple-600' },
-    { id: 'paytm', label: 'Paytm UPI', method: 'UPI · Paytm (testuser@paytm)', icon: Smartphone, color: 'text-teal-600' },
-    { id: 'sbi', label: 'SBI Net Banking', method: 'Net Banking · State Bank of India', icon: Landmark, color: 'text-indigo-600' },
-    { id: 'hdfc', label: 'HDFC Net Banking', method: 'Net Banking · HDFC Bank', icon: Landmark, color: 'text-indigo-600' },
-    { id: 'icici', label: 'ICICI Net Banking', method: 'Net Banking · ICICI Bank', icon: Landmark, color: 'text-indigo-600' }
-  ];
-
-  useEffect(() => {
-    const BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/api\/?$/, '') || (
-      typeof window !== 'undefined' && window.location.hostname !== 'localhost'
-        ? 'https://nuts-and-spices-dqzp.onrender.com'
-        : ''
-    );
-    fetch(BASE + '/api/payment/config')
-      .then(r => r.json())
-      .then(data => {
-        if (data.success) {
-          setPaymentConfig(data);
-        }
-      })
-      .catch(() => {});
-  }, []);
 
   if (!user) {
     return (
@@ -185,12 +154,6 @@ export default function CheckoutPage() {
 
       const phone4 = (formData.phone || '').replace(/\D/g, '').slice(-4);
 
-      // If Cash on Delivery was chosen, bypass payment gateway directly
-      if (paymentMethod === 'Cash on Delivery') {
-        clearPurchasedItems();
-        window.location.href = `${window.location.origin}/order-success?order_id=${backendOrderId}&phone4=${phone4}&cod=true`;
-        return;
-      }
 
       const returnUrl = `${window.location.origin}/order-success?order_id={order_id}&phone4=${phone4}`;
 
@@ -270,75 +233,6 @@ export default function CheckoutPage() {
     }
   };
 
-  const handleSimulatedTestPayment = async () => {
-    if (isProcessingPayment || isSimulating) return;
-    if (!validate()) return;
-
-    setIsSimulating(true);
-    try {
-      const BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/api\/?$/, '') || (
-        typeof window !== 'undefined' && window.location.hostname !== 'localhost'
-          ? 'https://nuts-and-spices-dqzp.onrender.com'
-          : ''
-      );
-      const token = localStorage.getItem('nuts_spices_auth_token') || '';
-
-      // 1. Create real order record in DB
-      const orderRes = await fetch(BASE + '/api/orders', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ 
-          customer: {
-            ...formData,
-            email: user?.email || formData.email || `${(formData.phone || '').replace(/\D/g, '')}@customer.local`
-          }, 
-          items: cart.map(item => ({
-            ...item,
-            id: item.id || item.productId,
-            productId: item.productId || item.id
-          })), 
-          notes: formData.notes || '',
-          couponCode: appliedCoupon?.code || '',
-          discountAmount: discountAmount || 0,
-          paymentMethod: selectedSimulatedOption
-        })
-      });
-
-      const orderData = await orderRes.json();
-      if (!orderData.success) {
-        alert(orderData.message || 'Failed to place test order');
-        setIsSimulating(false);
-        return;
-      }
-
-      const backendOrderId = orderData.order?.id || orderData.orderId;
-
-      // 2. Simulate payment success with chosen instrument
-      await fetch(BASE + '/api/payment/simulate-test-order', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          orderId: backendOrderId,
-          simulatedMethod: selectedSimulatedOption
-        })
-      });
-
-      // 3. Clear cart & redirect to order tracking/success page
-      clearPurchasedItems();
-      const phone4 = (formData.phone || '').replace(/\D/g, '').slice(-4);
-      window.location.href = `${window.location.origin}/order-success?order_id=${backendOrderId}&phone4=${phone4}&track=true`;
-    } catch (err) {
-      console.error('Simulated test payment error', err);
-      alert('Error simulating payment: ' + (err.message || 'Please try again.'));
-      setIsSimulating(false);
-    }
-  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -504,142 +398,33 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* Payment Method Selector */}
+          {/* Payment Method */}
           <div className="space-y-3 pt-2">
             <label className="text-xs font-extrabold text-[#000000] uppercase tracking-wider block">
-              Choose Payment Method
+              Payment Method
             </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Online Payment Card */}
-              <div
-                onClick={() => setPaymentMethod('Online (Cashfree)')}
-                className={`p-4 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between relative ${
-                  paymentMethod === 'Online (Cashfree)'
-                    ? 'border-[#128C7E] bg-emerald-50/40 shadow-xs'
-                    : 'border-[#E5E7EB] bg-[#F9FAFB] hover:border-gray-300'
-                }`}
-              >
-                <div className="flex items-start justify-between">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-100/80 text-[#128C7E] flex items-center justify-center">
-                    <Smartphone className="w-5 h-5" />
-                  </div>
-                  {paymentMethod === 'Online (Cashfree)' ? (
-                    <span className="w-5 h-5 rounded-full bg-[#128C7E] text-white flex items-center justify-center text-[10px] font-bold">✓</span>
-                  ) : (
-                    <span className="w-5 h-5 rounded-full border border-gray-300"></span>
-                  )}
+            <div className="p-4 rounded-2xl border-2 border-[#128C7E] bg-emerald-50/40 shadow-xs flex items-center justify-between">
+              <div className="flex items-center gap-3.5">
+                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-[#128C7E] flex items-center justify-center shrink-0">
+                  <Smartphone className="w-5 h-5" />
                 </div>
-                <div className="mt-3 space-y-0.5">
-                  <div className="flex items-center gap-1.5 flex-wrap">
+                <div>
+                  <div className="flex items-center gap-2">
                     <span className="font-extrabold text-xs text-[#000000]">Online Payment</span>
-                    {paymentConfig.isTestMode ? (
-                      <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300/80 flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                        <span>Testing</span>
-                      </span>
-                    ) : (
-                      <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-100 text-[#128C7E] border border-emerald-300 flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                        <span>Real</span>
-                      </span>
-                    )}
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-100 text-[#128C7E] border border-emerald-300">
+                      Instant
+                    </span>
                   </div>
-                  <p className="text-[11px] text-[#8C7A6B] leading-tight">
-                    UPI (Google Pay, PhonePe, Paytm) & Net Banking (Instant)
-                  </p>
-                  {paymentConfig.isTestMode && paymentMethod === 'Online (Cashfree)' && (
-                    <p className="text-[10px] text-amber-700 font-medium pt-0.5">
-                      🧪 Test Mode: UPI & Net Banking enabled (All Cards Blocked)
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {/* Cash on Delivery Card */}
-              <div
-                onClick={() => setPaymentMethod('Cash on Delivery')}
-                className={`p-4 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between relative ${
-                  paymentMethod === 'Cash on Delivery'
-                    ? 'border-[#128C7E] bg-emerald-50/40 shadow-xs'
-                    : 'border-[#E5E7EB] bg-[#F9FAFB] hover:border-gray-300'
-                }`}
-              >
-                <div className="flex items-start justify-between">
-                  <div className="w-9 h-9 rounded-xl bg-amber-100/80 text-amber-700 flex items-center justify-center">
-                    <Banknote className="w-5 h-5" />
-                  </div>
-                  {paymentMethod === 'Cash on Delivery' ? (
-                    <span className="w-5 h-5 rounded-full bg-[#128C7E] text-white flex items-center justify-center text-[10px] font-bold">✓</span>
-                  ) : (
-                    <span className="w-5 h-5 rounded-full border border-gray-300"></span>
-                  )}
-                </div>
-                <div className="mt-3 space-y-0.5">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-extrabold text-xs text-[#000000]">Cash on Delivery</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800">COD</span>
-                  </div>
-                  <p className="text-[11px] text-[#8C7A6B] leading-tight">
-                    Pay with cash at your door upon package arrival
+                  <p className="text-[11px] text-[#8C7A6B] leading-tight mt-0.5">
+                    UPI (Google Pay, PhonePe, Paytm) & Net Banking
                   </p>
                 </div>
               </div>
+              <span className="w-6 h-6 rounded-full bg-[#128C7E] text-white flex items-center justify-center text-xs font-bold shrink-0">
+                ✓
+              </span>
             </div>
           </div>
-
-          {/* Test Mode Simulator Box */}
-          {paymentConfig.isTestMode && (
-            <div className="bg-amber-50/70 border-2 border-dashed border-amber-300 rounded-2xl p-4 space-y-3 shadow-2xs">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-amber-700 shrink-0" />
-                  <span className="text-xs font-black text-amber-950 uppercase tracking-wider">
-                    🧪 1-Click Payment Simulator (Test All Options)
-                  </span>
-                </div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-200 text-amber-900 uppercase">
-                  Sandbox Active
-                </span>
-              </div>
-              <p className="text-[11px] text-amber-800 leading-snug">
-                Select any payment instrument below to immediately simulate a real customer payment and verify how it displays in the Admin Orders panel:
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                {testPaymentOptions.map(opt => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setSelectedSimulatedOption(opt.method)}
-                    className={`flex items-center gap-2 p-2.5 rounded-xl border text-left text-xs font-bold transition-all cursor-pointer ${
-                      selectedSimulatedOption === opt.method
-                        ? 'border-amber-600 bg-white text-gray-900 shadow-xs ring-2 ring-amber-500/40'
-                        : 'border-amber-200/90 bg-amber-100/40 text-gray-700 hover:bg-white'
-                    }`}
-                  >
-                    <opt.icon className={`w-4 h-4 ${opt.color} shrink-0`} />
-                    <span className="truncate">{opt.label}</span>
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleSimulatedTestPayment}
-                disabled={isSimulating || isProcessingPayment}
-                className="w-full py-3 bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer mt-2"
-              >
-                {isSimulating ? (
-                  <span className="animate-pulse">Simulating Test Payment...</span>
-                ) : (
-                  <>
-                    <Zap className="w-4 h-4 text-amber-200 fill-current" />
-                    <span>⚡ Place Simulated Test Order (₹{grandTotal.toLocaleString('en-IN')})</span>
-                  </>
-                )}
-              </button>
-            </div>
-          )}
 
           <button
             type="submit"
@@ -649,14 +434,7 @@ export default function CheckoutPage() {
             }`}
           >
             {isProcessingPayment ? (
-              <span className="animate-pulse">
-                {paymentMethod === 'Cash on Delivery' ? 'Placing COD Order...' : 'Processing Payment...'}
-              </span>
-            ) : paymentMethod === 'Cash on Delivery' ? (
-              <>
-                <Banknote className="w-4 h-4 text-amber-200" />
-                <span>Place Cash on Delivery Order (₹{grandTotal.toLocaleString('en-IN')})</span>
-              </>
+              <span className="animate-pulse">Processing Payment with Cashfree...</span>
             ) : (
               <>
                 <ShieldCheck className="w-4 h-4 text-emerald-200" />
