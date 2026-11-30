@@ -355,13 +355,7 @@ export default function CartPage() {
                 </div>
 
                 <button
-                  onClick={() => {
-                    if (!user) {
-                      navigate('login');
-                    } else {
-                      navigate('checkout');
-                    }
-                  }}
+                  onClick={() => navigate('checkout')}
                   className="w-full py-3.5 bg-[#128C7E] hover:bg-[#075E54] text-white font-bold text-sm rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2 group cursor-pointer"
                 >
                   <span>Proceed to Checkout (₹{grandTotal.toLocaleString('en-IN')})</span>

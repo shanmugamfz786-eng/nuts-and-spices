@@ -21,8 +21,6 @@ export default function CheckoutPage() {
     effectivePincode,
     setDeliveryPincode 
   } = useCart();
-  React.useEffect(() => { if (!user) navigate('cart'); }, [user, navigate]);
-
   const [formData, setFormData] = useState({
     name: user?.name || '',
     phone: user?.phone || '',
@@ -35,36 +33,6 @@ export default function CheckoutPage() {
   const paymentMethod = 'Online (Cashfree)';
   const [errors, setErrors] = useState({});
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
-
-  if (!user) {
-    return (
-      <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-6">
-        <div className="w-20 h-20 bg-[#F9FAFB] border border-[#000000] text-[#000000] rounded-full flex items-center justify-center mx-auto text-3xl font-bold shadow-inner">
-          🔒
-        </div>
-        <div className="space-y-2">
-          <h2 className="text-2xl font-black font-serif text-[#000000]">Login Required for Checkout</h2>
-          <p className="text-xs sm:text-sm text-[#8C7A6B]">
-            Please log in to your account or register to complete your customer details & shipping address and place your order.
-          </p>
-        </div>
-        <div className="flex justify-center gap-4 pt-2">
-          <button
-            onClick={() => navigate('login')}
-            className="px-8 py-3.5 bg-[#128C7E] hover:bg-[#075E54] text-white font-extrabold text-xs rounded-2xl transition-all shadow-md uppercase tracking-wider cursor-pointer"
-          >
-            LOGIN NOW
-          </button>
-          <button
-            onClick={() => navigate('register')}
-            className="px-8 py-3.5 bg-white border border-[#000000] text-[#000000] font-extrabold text-xs rounded-2xl transition-all uppercase tracking-wider cursor-pointer"
-          >
-            REGISTER
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   if (cart.length === 0) {
     return (
@@ -258,6 +226,21 @@ export default function CheckoutPage() {
         
         {/* Form */}
         <form onSubmit={handleSubmit} className="lg:col-span-2 space-y-6 bg-white p-6 sm:p-8 rounded-3xl border border-[#E5E7EB] shadow-md">
+          {!user && (
+            <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-3.5 flex items-center justify-between text-xs text-[#000000]">
+              <div className="flex items-center gap-2">
+                <span>Have an account with us?</span>
+                <button
+                  type="button"
+                  onClick={() => navigate('login')}
+                  className="font-bold text-[#128C7E] hover:underline cursor-pointer"
+                >
+                  Log in for faster checkout →
+                </button>
+              </div>
+              <span className="text-[10px] text-gray-500 hidden sm:inline">Guest Checkout enabled</span>
+            </div>
+          )}
           <h2 className="text-lg font-black font-serif text-[#000000] border-b border-[#F9FAFB] pb-3 flex items-center gap-2">
             <User className="w-5 h-5 text-[#128C7E]" />
             <span>Delivery Recipient Info</span>
