@@ -18,7 +18,6 @@ export default function OrderDetailsPage() {
   const [copiedCoupon, setCopiedCoupon] = useState(false);
   const [cancellingOrderId, setCancellingOrderId] = useState(null);
   const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
-  const [reorderedItems, setReorderedItems] = useState({});
   
   // Professional Cancel Delivery Modal States
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
@@ -261,26 +260,6 @@ export default function OrderDetailsPage() {
       setCancelError('Error cancelling order delivery. Please try again.');
     } finally {
       setCancellingOrderId(null);
-    }
-  };
-
-  // Reorder Item Handler
-  const handleReorderItem = (item, idx) => {
-    if (addToCart) {
-      addToCart(
-        {
-          id: item.productId || item.id || `prod-${idx}`,
-          name: item.name || 'Gourmet Selection',
-          price: Number(item.price || 100),
-          image: item.image || '/logo.jpg'
-        },
-        { label: item.weight || item.pack || 'Standard', price: Number(item.price || 100) },
-        1
-      );
-      setReorderedItems(prev => ({ ...prev, [idx]: true }));
-      setTimeout(() => {
-        setReorderedItems(prev => ({ ...prev, [idx]: false }));
-      }, 2500);
     }
   };
 
@@ -783,7 +762,6 @@ export default function OrderDetailsPage() {
                     const itemPrice = Number(item.price || 0);
                     const itemQty = Number(item.quantity || 1);
                     const lineTotal = itemPrice * itemQty;
-                    const isReordered = Boolean(reorderedItems[idx]);
 
                     return (
                       <div key={idx} className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 group">
@@ -836,33 +814,11 @@ export default function OrderDetailsPage() {
                           </div>
                         </div>
 
-                        {/* Price & Reorder Action */}
+                        {/* Price */}
                         <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center border-t sm:border-t-0 pt-3 sm:pt-0 border-gray-100 shrink-0">
                           <span className="text-base font-black font-mono text-black">
                             ₹{lineTotal.toLocaleString('en-IN')}
                           </span>
-
-                          <button
-                            onClick={() => handleReorderItem(item, idx)}
-                            disabled={isReordered}
-                            className={`mt-1.5 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-2xs ${
-                              isReordered 
-                                ? 'bg-emerald-600 text-white' 
-                                : 'bg-gray-50 hover:bg-[#128C7E] text-gray-700 hover:text-white border border-gray-200 hover:border-[#128C7E]'
-                            }`}
-                          >
-                            {isReordered ? (
-                              <>
-                                <Check className="w-3.5 h-3.5" />
-                                <span>Added to Cart!</span>
-                              </>
-                            ) : (
-                              <>
-                                <RotateCcw className="w-3 h-3" />
-                                <span>Buy Again</span>
-                              </>
-                            )}
-                          </button>
                         </div>
 
                       </div>
