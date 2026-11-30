@@ -171,8 +171,7 @@ export default function LoginPage() {
           const paidOrders = data.orders.filter(o => {
             const pStatus = String(o.payment_status || o.paymentStatus || '').toLowerCase();
             const oStatus = String(o.status || '').toLowerCase();
-            return ['paid', 'refund_pending', 'refunded'].includes(pStatus) || 
-                   (!pStatus && !['pending', 'new', 'cancelled'].includes(oStatus));
+            return (pStatus === 'paid' || pStatus === 'completed') && oStatus !== 'cancelled';
           });
           setMyOrders(paidOrders);
         }

@@ -77,11 +77,10 @@ export default function CartPage() {
       const userEmail = (user?.email || '').trim().toLowerCase();
       const isOwner = user ? ((userPhone && oPhone === userPhone) || (userEmail && oEmail === userEmail)) : false;
 
-      // Only show orders where payment was completed (paid, refund_pending, refunded)
+      // Only show orders where payment was completed and not cancelled
       const pStatus = String(o.payment_status || o.paymentStatus || '').toLowerCase();
       const oStatus = String(o.status || '').toLowerCase();
-      const isPaid = ['paid', 'refund_pending', 'refunded'].includes(pStatus) || 
-                     (!pStatus && !['pending', 'new', 'cancelled'].includes(oStatus));
+      const isPaid = (pStatus === 'paid' || pStatus === 'completed') && oStatus !== 'cancelled';
 
       return isOwner && isPaid;
     })

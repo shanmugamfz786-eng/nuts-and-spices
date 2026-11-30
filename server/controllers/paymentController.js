@@ -481,6 +481,12 @@ export const verifyPayment = async (req, res) => {
       });
     }
 
+    // If payment was not successful or user cancelled, update order status to cancelled
+    await queryDb(
+      "UPDATE orders SET status = 'cancelled', payment_status = 'failed' WHERE id = ? AND payment_status != 'paid'",
+      [dbOrder.id]
+    );
+
     return res.json({
       success: true,
       isPaid: false,
@@ -594,8 +600,8 @@ export const handleCashfreeWebhook = async (req, res) => {
             [detailedMethod, dbOrder.id]
           );
           console.log(`Cashfree webhook: Order ${orderId} marked as paid with method: ${detailedMethod}`);
-        } else if (orderStatus === 'FAILED' || paymentStatus === 'FAILED') {
-          await queryDb("UPDATE orders SET payment_status = 'failed' WHERE id = ? AND payment_status != 'paid'", [dbOrder.id]);
+        } else if (orderStatus === 'FAILED' || paymentStatus === 'FAILED' || orderStatus === 'CANCELLED' || paymentStatus === 'CANCELLED' || paymentStatus === 'USER_DROPPED') {
+          await queryDb("UPDATE orders SET status = 'cancelled', payment_status = 'failed' WHERE id = ? AND payment_status != 'paid'", [dbOrder.id]);
         }
       }
     }

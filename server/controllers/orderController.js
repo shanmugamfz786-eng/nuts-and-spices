@@ -597,10 +597,10 @@ export const getMyOrders = async (req, res) => {
 
     let query = `SELECT * FROM orders WHERE (${conditions.join(' OR ')})`;
 
-    // Customers only see orders where payment was completed (paid, refund_pending, refunded)
-    // or legacy confirmed orders. Unpaid checkout attempts are hidden.
+    // Customers strictly only see confirmed, successfully paid orders (payment_status = 'paid').
+    // Cancelled, failed, refunded, or abandoned checkout attempts are NEVER shown.
     if (!includeUnpaid) {
-      query += " AND (payment_status IN ('paid', 'refund_pending', 'refunded') OR (payment_status IS NULL AND status NOT IN ('pending', 'new', 'cancelled')))";
+      query += " AND payment_status = 'paid' AND status != 'cancelled'";
     }
 
     query += ' ORDER BY created_at DESC';
